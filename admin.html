@@ -21,6 +21,11 @@
 <div id="voteResults" class="status">Loading vote results…</div>
 <h3>Payment records</h3><div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Date</th><th align="left">Phone</th><th align="left">Nominee</th><th align="left">Amount</th><th align="left">Votes</th><th align="left">Status</th><th align="left">Receipt</th></tr></thead><tbody id="paymentRows"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
 </div>
+<div class="panel"><h2 class="sectiontitle">M-Pesa Sandbox Test</h2>
+<p class="muted">Admin-only Daraja sandbox test. Sends a KSh 1 test request. Test records are stored separately and can never add votes.</p>
+<label for="sandboxPhone">Safaricom sandbox test phone number</label><input id="sandboxPhone" type="tel" inputmode="numeric" placeholder="2547XXXXXXXX">
+<button id="runSandboxTest" style="margin-top:10px">Send sandbox test prompt</button>
+<div id="sandboxStatus" class="status">Sandbox test ready. Public voting remains closed.</div></div>
 <div class="panel"><h2 class="sectiontitle">Award categories</h2><p class="muted">Add a category to an existing award section. Existing categories and nominees are preserved.</p>
 <div class="toolbar"><input id="newSection" placeholder="Section name"><input id="newCategory" placeholder="New category name"></div><button id="addCategory" style="margin-top:10px">Add category</button><div id="categoryStatus" class="status">Category management ready.</div></div>
 </section>
@@ -52,6 +57,18 @@ async function loadVotingAdmin(){
  $('voteResults').innerHTML=totals.length?totals.map(x=>'<div>'+esc(names.get(x.nominee_id)||'Nominee')+': <b>'+Number(x.vote_count).toLocaleString()+'</b> votes</div>').join(''):'No confirmed votes yet.';
  $('paymentRows').innerHTML=payments.length?payments.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString()+'</td><td>'+esc(x.phone_number)+'</td><td>'+esc(names.get(x.nominee_id)||'Nominee')+'</td><td>KSh '+Number(x.amount_kes).toFixed(2)+'</td><td>'+x.vote_quantity+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.mpesa_receipt_number||'—')+'</td></tr>').join(''):'<tr><td colspan="7">No payment records yet.</td></tr>';
 }
+$('runSandboxTest').addEventListener('click',async()=>{
+ const phone=$('sandboxPhone').value.trim();
+ if(!phone){status('sandboxStatus','Enter the sandbox test phone number.','error');return}
+ const button=$('runSandboxTest');button.disabled=true;status('sandboxStatus','Sending request to Daraja Sandbox…');
+ try{
+  const {data,error}=await db.functions.invoke('mpesa-sandbox-test',{body:{phone_number:phone}});
+  if(error)throw error;
+  if(!data||!data.ok)throw new Error(data?.error||'Sandbox request failed.');
+  status('sandboxStatus',data.message+' Test reference: '+data.test_id,'ok');
+ }catch(e){status('sandboxStatus',e.message||String(e),'error')}
+ finally{button.disabled=false}
+});
 $('addCategory').addEventListener('click',async()=>{
  const section=$('newSection').value.trim(),name=$('newCategory').value.trim();
  if(!section||!name){status('categoryStatus','Enter both a section and category name.','error');return}
