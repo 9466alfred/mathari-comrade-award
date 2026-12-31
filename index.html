@@ -123,7 +123,17 @@ async function openCategory(category) {
     card.className = "nominee";
     const photo = document.createElement("div");
     photo.className = "photo";
-    photo.textContent = row.nominee_name ? "Nominee photo" : "Nominee not yet named";
+    photo.textContent = row.nominee_name ? "Photo unavailable" : "Nominee not yet named";
+    if (row.photo_path) {
+      const { data: photoUrl } = publicDb.storage.from("nominee-photos").getPublicUrl(row.photo_path);
+      const img = document.createElement("img");
+      img.src = photoUrl.publicUrl;
+      img.alt = row.nominee_name ? row.nominee_name + " photo" : "Nominee photo";
+      img.loading = "lazy";
+      img.onerror = () => { img.remove(); photo.textContent = "Photo unavailable"; };
+      photo.textContent = "";
+      photo.appendChild(img);
+    }
     const title = document.createElement("h4");
     title.style.cssText = "margin:10px 0 5px;color:#f8f6f1";
     title.textContent = row.nominee_name || ("Nominee slot " + row.slot_number);
