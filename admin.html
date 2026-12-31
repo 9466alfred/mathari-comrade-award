@@ -41,7 +41,7 @@ async function loadVotingAdmin(){
  const [settings,res,tx]=await Promise.all([
   db.from('award_settings').select('voting_open,vote_price_kes,results_public').eq('id',true).single(),
   db.rpc('get_public_vote_results'),
-  db.from('payment_transactions').select('id,nominee_id,phone_number,amount_kes,vote_quantity,status,mpesa_receipt_number,created_at').order('created_at',{ascending:false}).limit(100)
+  db.rpc('admin_get_payment_transactions')
  ]);
  if(settings.error)throw settings.error;if(res.error)throw res.error;if(tx.error)throw tx.error;
  const totals=res.data||[], payments=tx.data||[];
